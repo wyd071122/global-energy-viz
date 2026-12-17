@@ -23,50 +23,53 @@
 
   const ARCHETYPE_COLORS = {
     "绿电主导型": "#16794c",
-    "核电低碳型": "#6b5b95",
-    "风光转型型": "#1d8a99",
-    "多元过渡型": "#d97706",
-    "化石主力型": "#4b5563",
+    "核电低碳型": "#5b4b8a",
+    "风光转型型": "#0d7480",
+    "多元过渡型": "#b45309",
+    "化石主力型": "#344a54",
   };
 
   const ARCHETYPE_BG = {
-    "绿电主导型": "#e6f4ed",
-    "核电低碳型": "#efecf7",
-    "风光转型型": "#e5f4f6",
+    "绿电主导型": "#e4f4ec",
+    "核电低碳型": "#eeebf7",
+    "风光转型型": "#e5f3f5",
     "多元过渡型": "#fef3c7",
-    "化石主力型": "#eef0f3",
+    "化石主力型": "#e9f0f3",
   };
 
   const POWER_SOURCES = [
-    { label: "煤电", pctKey: "coalPct", twhKey: "coalTwh", color: "#374151" },
-    { label: "气电", pctKey: "gasPct", twhKey: "gasTwh", color: "#c77a57" },
-    { label: "油电", pctKey: "oilPct", twhKey: "oilTwh", color: "#9c8f82" },
-    { label: "核电", pctKey: "nucPct", twhKey: "nucTwh", color: "#6b5b95" },
-    { label: "水电", pctKey: "hydroPct", twhKey: "hydroTwh", color: "#2b6cb0" },
-    { label: "风电", pctKey: "windPct", twhKey: "windTwh", color: "#1d8a99" },
-    { label: "光伏", pctKey: "solarPct", twhKey: "solarTwh", color: "#e89b2d" },
-    { label: "其他可再生", pctKey: "otherRenPct", twhKey: "otherRenTwh", color: "#5fa876" },
+    { label: "煤电", pctKey: "coalPct", twhKey: "coalTwh", color: "#26343b" },
+    { label: "气电", pctKey: "gasPct", twhKey: "gasTwh", color: "#c26d4e" },
+    { label: "油电", pctKey: "oilPct", twhKey: "oilTwh", color: "#8a7e72" },
+    { label: "核电", pctKey: "nucPct", twhKey: "nucTwh", color: "#5b4b8a" },
+    { label: "水电", pctKey: "hydroPct", twhKey: "hydroTwh", color: "#2563eb" },
+    { label: "风电", pctKey: "windPct", twhKey: "windTwh", color: "#0d7480" },
+    { label: "光伏", pctKey: "solarPct", twhKey: "solarTwh", color: "#f0a500" },
+    { label: "其他可再生", pctKey: "otherRenPct", twhKey: "otherRenTwh", color: "#168053" },
   ];
 
-  const BUBBLE_LABELS = new Set([
-    "CHN",
-    "USA",
-    "IND",
-    "DEU",
-    "FRA",
-    "BRA",
-    "JPN",
-    "GBR",
-    "NOR",
-    "RUS",
-    "KOR",
-  ]);
+  // Explicit label placement around clusters so zero labels collide
+  const BUBBLE_LABEL_PLACEMENT = {
+    CHN: "top",
+    IND: "top",
+    USA: "bottom",
+    RUS: "bottom",
+    KOR: "left",
+    JPN: "right",
+    DEU: "top",
+    GBR: "bottom",
+    FRA: "right",
+    BRA: "top",
+    NOR: "left",
+  };
+
+  const INSIGHT_TAGS = ["结构拐点", "增量引擎", "脱碳分化", "转型张力"];
 
   const state = {
     entity: "OWID_WRL",
     year: 2024,
-    mixMode: "pct", // 'pct' | 'twh'
-    rankMetric: "gen", // 'gen' | 'renPct' | 'swPct' | 'ci' | 'perCap'
+    mixMode: "pct",
+    rankMetric: "gen",
     searchQuery: "",
     archetypeFilter: "ALL",
     sortCol: "gen",
@@ -75,9 +78,16 @@
     playTimer: null,
   };
 
-  // DOM References
   const el = {
-    mastheadMeta: document.getElementById("mastheadMeta"),
+    heroSpanTag: document.getElementById("heroSpanTag"),
+    ribbonEntityLabel: document.getElementById("ribbonEntityLabel"),
+    ribbonCleanTotal: document.getElementById("ribbonCleanTotal"),
+    segRen: document.getElementById("segRen"),
+    segNuc: document.getElementById("segNuc"),
+    segFos: document.getElementById("segFos"),
+    ribRenVal: document.getElementById("ribRenVal"),
+    ribNucVal: document.getElementById("ribNucVal"),
+    ribFosVal: document.getElementById("ribFosVal"),
     quickChips: document.getElementById("quickChips"),
     entitySelect: document.getElementById("entitySelect"),
     yearSlider: document.getElementById("yearSlider"),
@@ -95,7 +105,13 @@
     kpiCiDelta: document.getElementById("kpiCiDelta"),
     mixChartTitle: document.getElementById("mixChartTitle"),
     mixChartSub: document.getElementById("mixChartSub"),
+    growthCallouts: document.getElementById("growthCallouts"),
     quadChartTitle: document.getElementById("quadChartTitle"),
+    dossierTitle: document.getElementById("dossierTitle"),
+    dossierMeta: document.getElementById("dossierMeta"),
+    dossierBadge: document.getElementById("dossierBadge"),
+    dossierBars: document.getElementById("dossierBars"),
+    dossierScorecard: document.getElementById("dossierScorecard"),
     rankChartTitle: document.getElementById("rankChartTitle"),
     rankChartSub: document.getElementById("rankChartSub"),
     archetypeLegend: document.getElementById("archetypeLegend"),
@@ -115,7 +131,6 @@
     schemaTableBody: document.getElementById("schemaTableBody"),
   };
 
-  // ECharts instances
   const charts = {
     mix: echarts.init(document.getElementById("mixChart")),
     quad: echarts.init(document.getElementById("quadChart")),
@@ -150,6 +165,7 @@
       idx,
       gen: s.gen[idx],
       renPct: s.renPct[idx],
+      lowCarbonPct: s.lowCarbonPct[idx],
       swPct: s.swPct[idx],
       ci: s.ci[idx],
       perCap: s.perCap[idx],
@@ -158,22 +174,24 @@
     };
   }
 
-  function initStaticUI() {
-    // Masthead meta pills
-    const m = DATA.meta;
-    el.mastheadMeta.innerHTML = [
-      `<span class="meta-tag">时间跨度 <strong>${m.yearMin}–${m.yearMax}</strong></span>`,
-      `<span class="meta-tag">2024 覆盖 <strong>${m.sovereignCount2024}</strong> 国/地区</span>`,
-      `<span class="meta-tag">面板样本 <strong>${fmtInt(m.panelRows)}</strong> 条</span>`,
-    ].join("");
+  function deriveArchetype(pt) {
+    if (!pt) return "多元过渡型";
+    if ((pt.renPct || 0) >= 60) return "绿电主导型";
+    if ((pt.nucPct || 0) >= 30 && (pt.ci ?? 999) < 250) return "核电低碳型";
+    if ((pt.swPct || 0) >= 20) return "风光转型型";
+    if ((pt.fossilPct || 0) >= 60) return "化石主力型";
+    return "多元过渡型";
+  }
 
-    // Quick entity chips
+  function initStaticUI() {
+    const m = DATA.meta;
+    el.heroSpanTag.textContent = `${m.yearMin}–${m.yearMax} · ${m.sovereignCount2024} 国/地区`;
+
     el.quickChips.innerHTML = QUICK_ISOS.map(
       (iso) =>
         `<button type="button" class="entity-chip" data-iso="${iso}">${entityLabel(iso)}</button>`
     ).join("");
 
-    // Full country dropdown sorted by 2024 generation
     const sortedIsos = Object.keys(DATA.entities).sort((a, b) => {
       if (a === "OWID_WRL") return -1;
       if (b === "OWID_WRL") return 1;
@@ -188,7 +206,6 @@
       })
       .join("");
 
-    // Archetype legend
     el.archetypeLegend.innerHTML = Object.entries(ARCHETYPE_COLORS)
       .map(
         ([name, color]) =>
@@ -196,18 +213,36 @@
       )
       .join("");
 
-    // Insights strip
+    // Growth headline callouts
+    const gRen = DATA.growth2324.find((r) => r.key === "renewables");
+    const gSol = DATA.growth2324.find((r) => r.key === "solar");
+    if (gRen && gSol) {
+      el.growthCallouts.innerHTML = `
+        <div class="g-callout">
+          <div class="g-callout-label">2024 全球可再生能源净增量</div>
+          <div class="g-callout-val">+${fmtNum(gRen.world, 1)} TWh</div>
+        </div>
+        <div class="g-callout">
+          <div class="g-callout-label">中国占全球绿电 / 光伏增量比</div>
+          <div class="g-callout-val">${gRen.chinaSharePct}% / ${gSol.chinaSharePct}%</div>
+        </div>
+      `;
+    }
+
+    // Editorial insights list
     el.insightsGrid.innerHTML = DATA.insights
       .map(
-        (ins) => `
-      <article class="insight-item">
-        <h3>${ins.title}</h3>
+        (ins, i) => `
+      <div class="insight-row">
+        <div class="insight-head">
+          <span class="insight-tag">${INSIGHT_TAGS[i] || "关键洞察"}</span>
+          <h3>${ins.title}</h3>
+        </div>
         <p>${ins.detail}</p>
-      </article>`
+      </div>`
       )
       .join("");
 
-    // Provenance & schema tab
     el.provenanceBox.innerHTML = `
       <div><strong>公开数据源：</strong>${m.sourceName}（上游整合自 ${m.upstream}）</div>
       <div><strong>原始地址：</strong><code>${m.sourceUrl}</code></div>
@@ -226,43 +261,58 @@
       )
       .join("");
 
-    // Static Growth Decomposition Chart
     renderGrowthChart();
   }
 
-  function renderKPIs() {
+  function renderHeroAndKPIs() {
     const iso = state.entity;
     const yr = state.year;
     const name = entityLabel(iso);
     document.querySelectorAll("[data-active-entity]").forEach((node) => {
       node.textContent = `${name} · ${yr}`;
     });
+    el.ribbonEntityLabel.textContent = `${name} · ${yr}`;
 
     const cur = getPointAtYear(iso, yr);
     const prev = getPointAtYear(iso, yr - 1);
     const base2000 = getPointAtYear(iso, 2000);
 
     if (!cur) {
-      el.kpiGen.textContent = "无该年数据";
-      el.kpiGenDelta.textContent = "请切换年份或国家";
+      el.kpiGen.textContent = "--";
+      el.kpiGenDelta.textContent = "该年份暂无记录";
       el.kpiRen.textContent = "--";
-      el.kpiRenDelta.textContent = "--";
       el.kpiSw.textContent = "--";
-      el.kpiSwDelta.textContent = "--";
       el.kpiCi.textContent = "--";
-      el.kpiCiDelta.textContent = "--";
+      el.ribbonCleanTotal.textContent = "低碳电力占比 --";
       return;
     }
 
-    el.kpiGen.textContent = `${fmtNum(cur.gen, cur.gen >= 100 ? 1 : 2)} TWh`;
+    // Update Hero Live Composition Ribbon
+    const ren = cur.renPct ?? 0;
+    const nuc = cur.nucPct ?? 0;
+    const fos = cur.fossilPct ?? Math.max(0, 100 - ren - nuc);
+    const sum = ren + nuc + fos || 100;
+    el.segRen.style.width = `${(ren / sum) * 100}%`;
+    el.segNuc.style.width = `${(nuc / sum) * 100}%`;
+    el.segFos.style.width = `${(fos / sum) * 100}%`;
+    el.segNuc.style.display = nuc > 0.2 ? "block" : "none";
+
+    const cleanTot = cur.lowCarbonPct ?? ren + nuc;
+    el.ribbonCleanTotal.textContent = `低碳电力合计 ${fmtNum(cleanTot, 1)}%`;
+    el.ribRenVal.textContent = `${fmtNum(ren, 1)}%`;
+    el.ribNucVal.textContent = `${fmtNum(nuc, 1)}%`;
+    el.ribFosVal.textContent = `${fmtNum(fos, 1)}%`;
+
+    // Telemetry headline & rows
+    el.kpiGen.textContent = fmtNum(cur.gen, cur.gen >= 100 ? 1 : 2);
     if (prev && prev.gen > 0) {
       const yoy = ((cur.gen - prev.gen) / prev.gen) * 100;
       const sign = yoy >= 0 ? "+" : "";
       el.kpiGenDelta.textContent = `同比 ${yr - 1} 年 ${sign}${yoy.toFixed(1)}%`;
-      el.kpiGenDelta.className = `kpi-delta ${yoy >= 0 ? "is-positive" : "is-warn"}`;
+      el.kpiGenDelta.className = `tel-delta ${yoy >= 0 ? "is-positive" : "is-warn"}`;
     } else {
       el.kpiGenDelta.textContent = `基准年 ${yr}`;
-      el.kpiGenDelta.className = "kpi-delta";
+      el.kpiGenDelta.className = "tel-delta";
     }
 
     el.kpiRen.textContent = `${fmtNum(cur.renPct, 1)}%`;
@@ -270,10 +320,10 @@
       const diff = cur.renPct - base2000.renPct;
       const sign = diff >= 0 ? "+" : "";
       el.kpiRenDelta.textContent = `较 2000 年 ${sign}${diff.toFixed(1)} 个百分点`;
-      el.kpiRenDelta.className = `kpi-delta ${diff >= 0 ? "is-positive" : "is-warn"}`;
+      el.kpiRenDelta.className = `tel-row-sub ${diff >= 0 ? "is-positive" : "is-warn"}`;
     } else {
-      el.kpiRenDelta.textContent = "包含水电、风电、光伏等";
-      el.kpiRenDelta.className = "kpi-delta";
+      el.kpiRenDelta.textContent = "水电、风电、光伏及其他";
+      el.kpiRenDelta.className = "tel-row-sub";
     }
 
     el.kpiSw.textContent = `${fmtNum(cur.swPct, 1)}%`;
@@ -281,23 +331,85 @@
       const diff = cur.swPct - prev.swPct;
       const sign = diff >= 0 ? "+" : "";
       el.kpiSwDelta.textContent = `较上年 ${sign}${diff.toFixed(2)} 个百分点`;
-      el.kpiSwDelta.className = `kpi-delta ${diff >= 0 ? "is-positive" : ""}`;
+      el.kpiSwDelta.className = `tel-row-sub ${diff >= 0 ? "is-positive" : ""}`;
     } else {
-      el.kpiSwDelta.textContent = "光伏与风电合计发电占比";
-      el.kpiSwDelta.className = "kpi-delta";
+      el.kpiSwDelta.textContent = "光伏与风电合计占比";
+      el.kpiSwDelta.className = "tel-row-sub";
     }
 
-    el.kpiCi.textContent =
-      cur.ci !== null ? `${fmtNum(cur.ci, 1)} g` : "无数据";
+    el.kpiCi.textContent = cur.ci !== null ? `${fmtNum(cur.ci, 1)} g` : "--";
     if (base2000 && base2000.ci && cur.ci !== null && yr > 2000) {
       const pct = ((cur.ci - base2000.ci) / base2000.ci) * 100;
       const sign = pct >= 0 ? "+" : "";
       el.kpiCiDelta.textContent = `较 2000 年 ${sign}${pct.toFixed(1)}% (gCO₂/kWh)`;
-      el.kpiCiDelta.className = `kpi-delta ${pct <= 0 ? "is-positive" : "is-warn"}`;
+      el.kpiCiDelta.className = `tel-row-sub ${pct <= 0 ? "is-positive" : "is-warn"}`;
     } else {
-      el.kpiCiDelta.textContent = "单位：克二氧化碳当量 / kWh";
-      el.kpiCiDelta.className = "kpi-delta";
+      el.kpiCiDelta.textContent = "gCO₂/kWh";
+      el.kpiCiDelta.className = "tel-row-sub";
     }
+  }
+
+  function renderDossier() {
+    const iso = state.entity;
+    const yr = state.year;
+    const s = DATA.series[iso];
+    const name = entityLabel(iso);
+    const idx = s ? s.years.indexOf(yr) : -1;
+
+    if (!s || idx === -1) {
+      el.dossierTitle.textContent = `${name} · 暂无该年记录`;
+      el.dossierBars.innerHTML = "";
+      return;
+    }
+
+    const pt = getPointAtYear(iso, yr);
+    const arch = deriveArchetype(pt);
+    el.dossierTitle.textContent = `${name} (${iso})`;
+    el.dossierMeta.textContent = `${yr} 年八类电源精细构成 · 人均 ${pt.perCap !== null ? fmtInt(pt.perCap) + " kWh" : "--"}`;
+    el.dossierBadge.textContent = arch;
+    el.dossierBadge.style.color = ARCHETYPE_COLORS[arch];
+    el.dossierBadge.style.background = ARCHETYPE_BG[arch];
+
+    el.dossierBars.innerHTML = POWER_SOURCES.map((src) => {
+      const pct = s[src.pctKey][idx] ?? 0;
+      const twh = s[src.twhKey][idx];
+      const barW = Math.min(100, Math.max(0, pct));
+      return `
+        <div class="d-bar-row">
+          <span class="d-bar-name">${src.label}</span>
+          <div class="d-bar-track">
+            <div class="dossier-bar-fill" style="width:${barW}%;background:${src.color};"></div>
+          </div>
+          <span class="d-bar-num">${fmtNum(pct, 1)}% · ${twh !== null ? fmtNum(twh, 1) : "--"}</span>
+        </div>`;
+    }).join("");
+
+    const base2000 = getPointAtYear(iso, 2000);
+    const genMult =
+      base2000 && base2000.gen > 0 ? `${(pt.gen / base2000.gen).toFixed(2)}×` : "--";
+    const renShift =
+      base2000 && base2000.renPct !== null && pt.renPct !== null
+        ? `${pt.renPct - base2000.renPct >= 0 ? "+" : ""}${(pt.renPct - base2000.renPct).toFixed(1)} pp`
+        : "--";
+    const ciShift =
+      base2000 && base2000.ci && pt.ci !== null
+        ? `${pt.ci - base2000.ci <= 0 ? "" : "+"}${(((pt.ci - base2000.ci) / base2000.ci) * 100).toFixed(1)}%`
+        : "--";
+
+    el.dossierScorecard.innerHTML = `
+      <div>
+        <div class="sc-item-label">发电规模较 2000</div>
+        <div class="sc-item-val">${genMult}</div>
+      </div>
+      <div>
+        <div class="sc-item-label">可再生份额变化</div>
+        <div class="sc-item-val">${renShift}</div>
+      </div>
+      <div>
+        <div class="sc-item-label">碳强度变化</div>
+        <div class="sc-item-val">${ciShift}</div>
+      </div>
+    `;
   }
 
   function renderMixChart() {
@@ -315,11 +427,11 @@
         name: src.label,
         type: "line",
         stack: "total",
-        smooth: 0.18,
+        smooth: 0.22,
         symbol: "none",
-        lineStyle: { width: 1.2, color: src.color },
+        lineStyle: { width: 1.3, color: src.color },
         itemStyle: { color: src.color },
-        areaStyle: { opacity: 0.85, color: src.color },
+        areaStyle: { opacity: 0.88, color: src.color },
         emphasis: { focus: "series" },
         data: arr.map((v) => (v === null ? 0 : v)),
       };
@@ -327,11 +439,11 @@
         baseSeries.markLine = {
           symbol: "none",
           silent: true,
-          lineStyle: { color: "#14191f", width: 1.5, type: "dashed" },
+          lineStyle: { color: "#0f222a", width: 1.6, type: "dashed" },
           label: {
             formatter: `${state.year}`,
             position: "insideEndTop",
-            color: "#14191f",
+            color: "#0f222a",
             fontWeight: 700,
             fontSize: 11,
           },
@@ -347,9 +459,9 @@
         tooltip: {
           trigger: "axis",
           axisPointer: { type: "line" },
-          backgroundColor: "rgba(255,255,255,0.97)",
-          borderColor: "#cdc8bc",
-          textStyle: { color: "#14191f", fontSize: 12 },
+          backgroundColor: "rgba(255,255,255,0.98)",
+          borderColor: "#b6c8d0",
+          textStyle: { color: "#0f222a", fontSize: 12 },
           valueFormatter: (v) =>
             isPct ? `${Number(v).toFixed(1)}%` : `${fmtNum(v, 1)} TWh`,
         },
@@ -358,22 +470,22 @@
           left: 0,
           itemWidth: 11,
           itemHeight: 8,
-          textStyle: { fontSize: 11.5, color: "#4b5563" },
+          textStyle: { fontSize: 11.5, color: "#344a54" },
         },
-        grid: { left: 48, right: 18, top: 38, bottom: 26 },
+        grid: { left: 48, right: 18, top: 40, bottom: 26 },
         xAxis: {
           type: "category",
           boundaryGap: false,
           data: s.years.map(String),
-          axisLine: { lineStyle: { color: "#cdc8bc" } },
-          axisLabel: { color: "#6b7280", fontSize: 11 },
+          axisLine: { lineStyle: { color: "#b6c8d0" } },
+          axisLabel: { color: "#49616c", fontSize: 11 },
         },
         yAxis: {
           type: "value",
           max: isPct ? 100 : null,
-          splitLine: { lineStyle: { color: "#efede6", type: "dashed" } },
+          splitLine: { lineStyle: { color: "#e5eef2", type: "dashed" } },
           axisLabel: {
-            color: "#6b7280",
+            color: "#49616c",
             fontSize: 11,
             formatter: isPct ? "{value}%" : "{value}",
           },
@@ -389,7 +501,6 @@
     const rows = DATA.byYear[yrStr] || [];
     el.quadChartTitle.textContent = `全球脱碳路径四象限气泡图 (${state.year} 年)`;
 
-    // Group by archetype for clean legend/series separation
     const grouped = {};
     Object.keys(ARCHETYPE_COLORS).forEach((k) => (grouped[k] = []));
 
@@ -402,38 +513,34 @@
       const [iso, gen, renPct, swPct, ci, perCap, nucPct, fossilPct, arch] = r;
       if (renPct === null || ci === null) return;
       const isFocused = iso === state.entity;
-      const showLabel = isFocused || (BUBBLE_LABELS.has(iso) && gen >= 120);
-      const size = Math.max(6, Math.min(48, Math.sqrt(gen / maxGen) * 48));
-
-      const labelPos =
-        iso === "USA"
-          ? "bottom"
-          : iso === "RUS"
-          ? "left"
-          : iso === "JPN"
-          ? "right"
-          : "top";
+      const hasCustomLabel = Object.prototype.hasOwnProperty.call(
+        BUBBLE_LABEL_PLACEMENT,
+        iso
+      );
+      const showLabel = isFocused || (hasCustomLabel && gen >= 120);
+      const size = Math.max(6, Math.min(50, Math.sqrt(gen / maxGen) * 50));
+      const labelPos = BUBBLE_LABEL_PLACEMENT[iso] || "top";
 
       grouped[arch].push({
         value: [renPct, ci, gen, swPct, nucPct, perCap],
         iso,
         name: entityLabel(iso),
         archetype: arch,
-        symbolSize: isFocused ? Math.max(size, 16) : size,
+        symbolSize: isFocused ? Math.max(size, 18) : size,
         itemStyle: {
           color: ARCHETYPE_COLORS[arch],
-          opacity: isFocused ? 0.96 : 0.72,
-          borderColor: isFocused ? "#14191f" : "#ffffff",
-          borderWidth: isFocused ? 2.4 : 0.9,
+          opacity: isFocused ? 0.96 : 0.74,
+          borderColor: isFocused ? "#0f222a" : "#ffffff",
+          borderWidth: isFocused ? 2.5 : 1.0,
         },
         label: {
           show: showLabel,
           position: labelPos,
-          distance: 4,
+          distance: 5,
           formatter: () => entityLabel(iso),
-          fontSize: isFocused ? 12 : 10.5,
-          fontWeight: isFocused ? 700 : 500,
-          color: "#14191f",
+          fontSize: isFocused ? 12 : 11,
+          fontWeight: isFocused ? 700 : 600,
+          color: "#0f222a",
         },
       });
     });
@@ -445,16 +552,37 @@
         data: pts,
         emphasis: {
           scale: 1.15,
-          itemStyle: { borderColor: "#14191f", borderWidth: 2, opacity: 1 },
+          itemStyle: { borderColor: "#0f222a", borderWidth: 2.2, opacity: 1 },
         },
       };
       if (idx === 0) {
         s.markLine = {
           symbol: "none",
           silent: true,
-          lineStyle: { color: "#9ca3af", type: "dashed", width: 1.1 },
+          lineStyle: { color: "#8da2ac", type: "dashed", width: 1.2 },
           label: { show: false },
           data: [{ xAxis: 40 }, { yAxis: 350 }],
+        };
+        s.markArea = {
+          silent: true,
+          data: [
+            [
+              {
+                xAxis: 40,
+                yAxis: 0,
+                itemStyle: { color: "rgba(22, 121, 76, 0.045)" },
+              },
+              { xAxis: 100, yAxis: 350 },
+            ],
+            [
+              {
+                xAxis: 0,
+                yAxis: 0,
+                itemStyle: { color: "rgba(91, 75, 138, 0.04)" },
+              },
+              { xAxis: 40, yAxis: 350 },
+            ],
+          ],
         };
       }
       return s;
@@ -465,9 +593,9 @@
         animationDuration: 300,
         tooltip: {
           trigger: "item",
-          backgroundColor: "rgba(255,255,255,0.97)",
-          borderColor: "#cdc8bc",
-          textStyle: { color: "#14191f", fontSize: 12 },
+          backgroundColor: "rgba(255,255,255,0.98)",
+          borderColor: "#b6c8d0",
+          textStyle: { color: "#0f222a", fontSize: 12 },
           formatter: (p) => {
             const d = p.data;
             const [ren, ci, gen, sw, nuc] = d.value;
@@ -480,55 +608,55 @@
             `;
           },
         },
-        grid: { left: 54, right: 20, top: 34, bottom: 38 },
+        grid: { left: 54, right: 24, top: 38, bottom: 42 },
         xAxis: {
           name: "可再生能源占比 (%)",
           nameLocation: "middle",
-          nameGap: 24,
-          nameTextStyle: { color: "#4b5563", fontSize: 11.5 },
+          nameGap: 26,
+          nameTextStyle: { color: "#344a54", fontSize: 12 },
           min: 0,
           max: 100,
-          splitLine: { lineStyle: { color: "#efede6", type: "dashed" } },
-          axisLabel: { color: "#6b7280", fontSize: 11, formatter: "{value}%" },
+          splitLine: { lineStyle: { color: "#e5eef2", type: "dashed" } },
+          axisLabel: { color: "#49616c", fontSize: 11, formatter: "{value}%" },
         },
         yAxis: {
           name: "碳强度 (gCO₂/kWh)",
-          nameGap: 10,
-          nameTextStyle: { color: "#4b5563", fontSize: 11.5, padding: [0, 0, 0, 14] },
+          nameGap: 12,
+          nameTextStyle: { color: "#344a54", fontSize: 12, padding: [0, 0, 0, 16] },
           min: 0,
           max: 950,
-          splitLine: { lineStyle: { color: "#efede6", type: "dashed" } },
-          axisLabel: { color: "#6b7280", fontSize: 11 },
+          splitLine: { lineStyle: { color: "#e5eef2", type: "dashed" } },
+          axisLabel: { color: "#49616c", fontSize: 11 },
         },
         graphic: [
           {
             type: "text",
-            right: 26,
-            top: 168,
+            right: 32,
+            top: 265,
             style: {
               text: "绿电低碳区",
               fill: "#16794c",
-              font: "600 11px 'Microsoft YaHei', sans-serif",
+              font: "600 11.5px 'Microsoft YaHei', sans-serif",
             },
           },
           {
             type: "text",
-            left: 60,
-            bottom: 46,
+            left: 62,
+            bottom: 50,
             style: {
               text: "核电低碳区",
-              fill: "#6b5b95",
-              font: "600 11px 'Microsoft YaHei', sans-serif",
+              fill: "#5b4b8a",
+              font: "600 11.5px 'Microsoft YaHei', sans-serif",
             },
           },
           {
             type: "text",
-            left: 60,
-            top: 38,
+            left: 62,
+            top: 44,
             style: {
               text: "化石高碳区",
-              fill: "#6b7280",
-              font: "600 11px 'Microsoft YaHei', sans-serif",
+              fill: "#49616c",
+              font: "600 11.5px 'Microsoft YaHei', sans-serif",
             },
           },
         ],
@@ -569,8 +697,8 @@
       iso: r[0],
       archetype: r[8],
       itemStyle: {
-        color: r[0] === state.entity ? "#1d4e89" : ARCHETYPE_COLORS[r[8]] || "#64748b",
-        borderColor: r[0] === state.entity ? "#14191f" : "transparent",
+        color: r[0] === state.entity ? "#0d7480" : ARCHETYPE_COLORS[r[8]] || "#49616c",
+        borderColor: r[0] === state.entity ? "#0f222a" : "transparent",
         borderWidth: r[0] === state.entity ? 1.5 : 0,
         borderRadius: [0, 4, 4, 0],
       },
@@ -582,9 +710,9 @@
         tooltip: {
           trigger: "axis",
           axisPointer: { type: "shadow" },
-          backgroundColor: "rgba(255,255,255,0.97)",
-          borderColor: "#cdc8bc",
-          textStyle: { color: "#14191f", fontSize: 12 },
+          backgroundColor: "rgba(255,255,255,0.98)",
+          borderColor: "#b6c8d0",
+          textStyle: { color: "#0f222a", fontSize: 12 },
           formatter: (params) => {
             const p = params[0];
             const valStr =
@@ -592,18 +720,18 @@
             return `<b>${p.name}</b> (${p.data.archetype})<br/>${metaMap.title}：<b>${valStr} ${metaMap.unit}</b>`;
           },
         },
-        grid: { left: 90, right: 64, top: 10, bottom: 24 },
+        grid: { left: 94, right: 66, top: 8, bottom: 24 },
         xAxis: {
           type: "value",
-          splitLine: { lineStyle: { color: "#efede6", type: "dashed" } },
-          axisLabel: { color: "#6b7280", fontSize: 11 },
+          splitLine: { lineStyle: { color: "#e5eef2", type: "dashed" } },
+          axisLabel: { color: "#49616c", fontSize: 11 },
         },
         yAxis: {
           type: "category",
           data: labels,
-          axisLine: { lineStyle: { color: "#cdc8bc" } },
+          axisLine: { lineStyle: { color: "#b6c8d0" } },
           axisTick: { show: false },
-          axisLabel: { color: "#14191f", fontSize: 11.5, fontWeight: 500 },
+          axisLabel: { color: "#0f222a", fontSize: 11.8, fontWeight: 500 },
         },
         series: [
           {
@@ -614,7 +742,7 @@
               show: true,
               position: "right",
               fontSize: 11,
-              color: "#4b5563",
+              color: "#344a54",
               formatter: (p) => {
                 const v =
                   metaMap.digits === 0 ? fmtInt(p.value) : fmtNum(p.value, metaMap.digits);
@@ -633,19 +761,19 @@
     const cats = g.map((r) => r.label);
 
     const seriesDefs = [
-      { name: "中国", key: "china", color: "#1d4e89" },
-      { name: "美国", key: "usa", color: "#2b6cb0" },
-      { name: "印度", key: "india", color: "#e89b2d" },
-      { name: "世界其他地区", key: "row", color: "#9ca3af" },
+      { name: "中国", key: "china", color: "#0d7480" },
+      { name: "美国", key: "usa", color: "#2563eb" },
+      { name: "印度", key: "india", color: "#f0a500" },
+      { name: "世界其他地区", key: "row", color: "#8da2ac" },
     ];
 
     charts.growth.setOption({
       tooltip: {
         trigger: "axis",
         axisPointer: { type: "shadow" },
-        backgroundColor: "rgba(255,255,255,0.97)",
-        borderColor: "#cdc8bc",
-        textStyle: { color: "#14191f", fontSize: 12 },
+        backgroundColor: "rgba(255,255,255,0.98)",
+        borderColor: "#b6c8d0",
+        textStyle: { color: "#0f222a", fontSize: 12 },
         formatter: (params) => {
           const idx = params[0].dataIndex;
           const row = g[idx];
@@ -655,7 +783,7 @@
                 `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${p.color};margin-right:6px;"></span>${p.seriesName}：<b>${p.value >= 0 ? "+" : ""}${fmtNum(p.value, 1)} TWh</b>`
             )
             .join("<br/>");
-          return `<div style="font-weight:700;margin-bottom:4px;">${row.label}（全球合计 +${fmtNum(row.world, 1)} TWh）</div>${lines}<div style="margin-top:4px;color:#1d4e89;font-weight:600;">中国占全球增量：${row.chinaSharePct}%</div>`;
+          return `<div style="font-weight:700;margin-bottom:4px;">${row.label}（全球合计 +${fmtNum(row.world, 1)} TWh）</div>${lines}<div style="margin-top:4px;color:#0d7480;font-weight:700;">中国占全球增量：${row.chinaSharePct}%</div>`;
         },
       },
       legend: {
@@ -663,28 +791,28 @@
         left: 0,
         itemWidth: 11,
         itemHeight: 8,
-        textStyle: { fontSize: 11.5, color: "#4b5563" },
+        textStyle: { fontSize: 11.5, color: "#344a54" },
       },
-      grid: { left: 108, right: 78, top: 34, bottom: 26 },
+      grid: { left: 106, right: 64, top: 32, bottom: 26 },
       xAxis: {
         type: "value",
         name: "TWh",
-        nameTextStyle: { color: "#6b7280", fontSize: 11 },
-        splitLine: { lineStyle: { color: "#efede6", type: "dashed" } },
-        axisLabel: { color: "#6b7280", fontSize: 11 },
+        nameTextStyle: { color: "#49616c", fontSize: 11 },
+        splitLine: { lineStyle: { color: "#e5eef2", type: "dashed" } },
+        axisLabel: { color: "#49616c", fontSize: 11 },
       },
       yAxis: {
         type: "category",
         data: cats,
-        axisLine: { lineStyle: { color: "#cdc8bc" } },
+        axisLine: { lineStyle: { color: "#b6c8d0" } },
         axisTick: { show: false },
-        axisLabel: { color: "#14191f", fontSize: 12, fontWeight: 600 },
+        axisLabel: { color: "#0f222a", fontSize: 11.8, fontWeight: 600 },
       },
       series: seriesDefs.map((sd, idx) => ({
         name: sd.name,
         type: "bar",
         stack: "growth",
-        barWidth: "52%",
+        barWidth: "54%",
         itemStyle: { color: sd.color },
         data: g.map((r) => r[sd.key]),
         label:
@@ -693,18 +821,20 @@
                 show: true,
                 position: "inside",
                 color: "#ffffff",
-                fontSize: 11,
+                fontSize: 10.5,
                 fontWeight: 700,
-                formatter: (p) => `${g[p.dataIndex].chinaSharePct}%`,
+                formatter: (p) =>
+                  g[p.dataIndex].china >= 160 ? `${g[p.dataIndex].chinaSharePct}%` : "",
               }
             : idx === seriesDefs.length - 1
             ? {
                 show: true,
                 position: "right",
-                color: "#14191f",
+                color: "#0f222a",
                 fontSize: 11,
                 fontWeight: 600,
-                formatter: (p) => `+${fmtNum(g[p.dataIndex].world, 0)}`,
+                formatter: (p) =>
+                  `+${fmtNum(g[p.dataIndex].world, 0)} (${g[p.dataIndex].chinaSharePct}%中)`,
               }
             : undefined,
       })),
@@ -765,7 +895,7 @@
     el.tableCountBadge.textContent = `${rows.length}`;
 
     if (rows.length === 0) {
-      el.countryTableBody.innerHTML = `<tr><td colspan="10" style="text-align:center;padding:24px;color:#6b7280;">没有匹配的记录，请调整搜索关键词或脱碳路径筛选条件。</td></tr>`;
+      el.countryTableBody.innerHTML = `<tr><td colspan="10" style="text-align:center;padding:24px;color:#49616c;">没有匹配的记录，请调整搜索关键词或脱碳路径筛选条件。</td></tr>`;
     } else {
       el.countryTableBody.innerHTML = rows
         .map((r) => {
@@ -774,8 +904,8 @@
             r.country_zh !== r.country
               ? `<span class="sub-en">${r.country}</span>`
               : "";
-          const badgeColor = ARCHETYPE_COLORS[r.archetype] || "#4b5563";
-          const badgeBg = ARCHETYPE_BG[r.archetype] || "#eef0f3";
+          const badgeColor = ARCHETYPE_COLORS[r.archetype] || "#344a54";
+          const badgeBg = ARCHETYPE_BG[r.archetype] || "#e9f0f3";
           return `
             <tr data-iso="${r.iso}" class="${isFocused ? "is-focused" : ""}">
               <td class="col-name">${r.country_zh}${subEn}</td>
@@ -863,7 +993,8 @@
     if (!DATA.series[iso]) return;
     state.entity = iso;
     syncEntityControls();
-    renderKPIs();
+    renderHeroAndKPIs();
+    renderDossier();
     renderMixChart();
     renderQuadChart();
     renderRankChart();
@@ -873,7 +1004,8 @@
   function setYear(yr) {
     state.year = Math.max(2000, Math.min(2024, Number(yr)));
     syncYearControls();
-    renderKPIs();
+    renderHeroAndKPIs();
+    renderDossier();
     renderMixChart();
     renderQuadChart();
     renderRankChart();
@@ -1032,7 +1164,8 @@
   bindEvents();
   syncEntityControls();
   syncYearControls();
-  renderKPIs();
+  renderHeroAndKPIs();
+  renderDossier();
   renderMixChart();
   renderQuadChart();
   renderRankChart();
