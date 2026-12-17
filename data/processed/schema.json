@@ -1,0 +1,145 @@
+{
+  "title": "全球电力转型结构化数据集 (2000–2024)",
+  "source": {
+    "name": "Our World in Data — Energy Dataset (owid-energy-data.csv)",
+    "upstream": "Ember Yearly Electricity Data & Energy Institute Statistical Review of World Energy",
+    "url": "https://raw.githubusercontent.com/owid/energy-data/master/owid-energy-data.csv",
+    "fetched_at_utc": "2026-12-17T10:35:30Z"
+  },
+  "row_count_panel": 5296,
+  "row_count_2024_sovereigns": 195,
+  "fields": [
+    {
+      "name": "iso_code",
+      "type": "string",
+      "unit": "ISO3 / OWID_WRL",
+      "description": "国家或全球标准代码（全球映射为 OWID_WRL，主权国家为3位ISO代码）"
+    },
+    {
+      "name": "country",
+      "type": "string",
+      "unit": "-",
+      "description": "Our World in Data 原始英文国家/地区名称"
+    },
+    {
+      "name": "country_zh",
+      "type": "string",
+      "unit": "-",
+      "description": "标准化中文名称（主要经济体映射中文，其余保留标准英文名）"
+    },
+    {
+      "name": "year",
+      "type": "integer",
+      "unit": "年",
+      "description": "统计年份（2000–2024）"
+    },
+    {
+      "name": "population",
+      "type": "integer",
+      "unit": "人",
+      "description": "年度人口规模"
+    },
+    {
+      "name": "electricity_generation",
+      "type": "float",
+      "unit": "TWh",
+      "description": "年度总发电量（太瓦时）"
+    },
+    {
+      "name": "per_capita_electricity",
+      "type": "float",
+      "unit": "kWh/人",
+      "description": "人均年发电量（千瓦时/人）"
+    },
+    {
+      "name": "carbon_intensity_elec",
+      "type": "float",
+      "unit": "gCO₂/kWh",
+      "description": "度电碳排放强度（克二氧化碳当量/千瓦时）"
+    },
+    {
+      "name": "renewables_share_elec",
+      "type": "float",
+      "unit": "%",
+      "description": "可再生能源（水、风、光及其他可再生）发电占比"
+    },
+    {
+      "name": "low_carbon_share_elec",
+      "type": "float",
+      "unit": "%",
+      "description": "低碳电力（可再生能源 + 核电）总占比"
+    },
+    {
+      "name": "fossil_share_elec",
+      "type": "float",
+      "unit": "%",
+      "description": "化石能源（煤、气、油）发电占比"
+    },
+    {
+      "name": "solar_share_elec",
+      "type": "float",
+      "unit": "%",
+      "description": "太阳能光伏发电占比"
+    },
+    {
+      "name": "wind_share_elec",
+      "type": "float",
+      "unit": "%",
+      "description": "风力发电占比"
+    },
+    {
+      "name": "solar_wind_share_elec",
+      "type": "float",
+      "unit": "%",
+      "description": "派生指标：光伏与风电合计占比（solar_share_elec + wind_share_elec）"
+    },
+    {
+      "name": "hydro_share_elec",
+      "type": "float",
+      "unit": "%",
+      "description": "水力发电占比"
+    },
+    {
+      "name": "nuclear_share_elec",
+      "type": "float",
+      "unit": "%",
+      "description": "核能发电占比"
+    },
+    {
+      "name": "coal_share_elec",
+      "type": "float",
+      "unit": "%",
+      "description": "煤电占比"
+    },
+    {
+      "name": "gas_share_elec",
+      "type": "float",
+      "unit": "%",
+      "description": "气电占比"
+    },
+    {
+      "name": "oil_share_elec",
+      "type": "float",
+      "unit": "%",
+      "description": "油电及其他化石占比"
+    },
+    {
+      "name": "other_renewables_share_elec",
+      "type": "float",
+      "unit": "%",
+      "description": "生物质/地热等其他可再生能源发电占比"
+    },
+    {
+      "name": "coal_electricity / ... / fossil_electricity",
+      "type": "float",
+      "unit": "TWh",
+      "description": "分电源绝对发电量（煤、气、油、核、水、风、光、其他可再生、可再生合计、化石合计）"
+    },
+    {
+      "name": "archetype",
+      "type": "enum(5)",
+      "unit": "-",
+      "description": "派生脱碳路径分类：绿电主导型 / 核电低碳型 / 风光转型型 / 多元过渡型 / 化石主力型"
+    }
+  ]
+}

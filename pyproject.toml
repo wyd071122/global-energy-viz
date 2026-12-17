@@ -1,0 +1,8 @@
+[project]
+name = "global-energy-viz"
+version = "0.1.0"
+description = "Interactive Global Power Shift (2000-2024) visual analytics product powered by Our World in Data (Ember & Energy Institute)"
+requires-python = ">=3.11"
+dependencies = [
+    "requests>=2.31.0",
+]

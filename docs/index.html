@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>全球电力转型可视化分析平台 (2000–2024)</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="assets/echarts.min.js"></script>
+  <script src="data/dashboard_data.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Masthead -->
+    <header class="masthead">
+      <div class="masthead-left">
+        <h1>全球电力转型可视化分析平台</h1>
+        <p class="masthead-sub" id="mastheadSub">
+          Global Power Shift 2000–2024 · 数据源：Our World in Data (Ember &amp; Energy Institute)
+        </p>
+      </div>
+      <div class="masthead-meta" id="mastheadMeta"></div>
+    </header>
+
+    <!-- Sticky Control Toolbar -->
+    <section class="control-bar" aria-label="全局筛选与年份控制">
+      <div class="control-group entity-controls">
+        <span class="control-label">焦点国家 / 区域</span>
+        <div class="chip-row" id="quickChips" role="group" aria-label="常用经济体快捷切换"></div>
+        <select id="entitySelect" class="entity-select" aria-label="选择全部国家或地区"></select>
+      </div>
+
+      <div class="control-group year-controls">
+        <span class="control-label">观察年份</span>
+        <button id="playBtn" class="btn-play" type="button" aria-label="播放25年演变">
+          <svg class="icon-svg" id="playIcon" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M4 3.2L13 8L4 12.8V3.2Z" fill="currentColor" />
+          </svg>
+          <span id="playLabel">播放演变</span>
+        </button>
+        <input id="yearSlider" class="year-slider" type="range" min="2000" max="2024" step="1" value="2024" aria-label="选择统计年份" />
+        <output id="yearValue" class="year-readout" for="yearSlider">2024</output>
+      </div>
+    </section>
+
+    <!-- Reactive KPI Strip -->
+    <section class="kpi-strip" aria-label="核心电力指标">
+      <article class="kpi-item">
+        <div class="kpi-head">
+          <span class="kpi-label">年度总发电量</span>
+          <span class="kpi-entity-tag" data-active-entity>全球</span>
+        </div>
+        <div class="kpi-val" id="kpiGen">--</div>
+        <div class="kpi-delta" id="kpiGenDelta">--</div>
+      </article>
+
+      <article class="kpi-item">
+        <div class="kpi-head">
+          <span class="kpi-label">可再生能源占比</span>
+          <span class="kpi-entity-tag" data-active-entity>全球</span>
+        </div>
+        <div class="kpi-val" id="kpiRen">--</div>
+        <div class="kpi-delta" id="kpiRenDelta">--</div>
+      </article>
+
+      <article class="kpi-item">
+        <div class="kpi-head">
+          <span class="kpi-label">风光合计占比</span>
+          <span class="kpi-entity-tag" data-active-entity>全球</span>
+        </div>
+        <div class="kpi-val" id="kpiSw">--</div>
+        <div class="kpi-delta" id="kpiSwDelta">--</div>
+      </article>
+
+      <article class="kpi-item">
+        <div class="kpi-head">
+          <span class="kpi-label">度电碳排放强度</span>
+          <span class="kpi-entity-tag" data-active-entity>全球</span>
+        </div>
+        <div class="kpi-val" id="kpiCi">--</div>
+        <div class="kpi-delta" id="kpiCiDelta">--</div>
+      </article>
+    </section>
+
+    <!-- Row 1: Trajectory + Quadrant Scatter -->
+    <section class="viz-grid">
+      <article class="viz-panel">
+        <div class="panel-header">
+          <div>
+            <h2 id="mixChartTitle">电源结构 25 年演变轨迹 (2000–2024)</h2>
+            <p class="panel-sub" id="mixChartSub">当前对象：全球 · 虚线标示所选年份切片</p>
+          </div>
+          <div class="seg-control" id="mixModeToggle" role="group" aria-label="显示模式切换">
+            <button type="button" class="seg-btn is-active" data-mode="pct">占比 (%)</button>
+            <button type="button" class="seg-btn" data-mode="twh">发电量 (TWh)</button>
+          </div>
+        </div>
+        <div id="mixChart" class="chart-box"></div>
+      </article>
+
+      <article class="viz-panel">
+        <div class="panel-header">
+          <div>
+            <h2 id="quadChartTitle">全球脱碳路径四象限气泡图 (2024 年)</h2>
+            <p class="panel-sub">横轴：可再生占比 · 纵轴：度电碳强度 · 气泡面积：发电总量（点击气泡切换焦点国家）</p>
+          </div>
+          <div class="archetype-legend" id="archetypeLegend"></div>
+        </div>
+        <div id="quadChart" class="chart-box"></div>
+      </article>
+    </section>
+
+    <!-- Row 2: Top 15 Leaderboard + 2024 Growth Decomposition -->
+    <section class="viz-grid">
+      <article class="viz-panel">
+        <div class="panel-header">
+          <div>
+            <h2 id="rankChartTitle">全球主要经济体排行 Top 15 (2024 年)</h2>
+            <p class="panel-sub" id="rankChartSub">点击柱条切换焦点国家 · 占比/碳强度排名筛选年发电 ≥ 50 TWh 经济体</p>
+          </div>
+          <div class="seg-control" id="rankMetricToggle" role="group" aria-label="排行指标切换">
+            <button type="button" class="seg-btn is-active" data-metric="gen">总发电量</button>
+            <button type="button" class="seg-btn" data-metric="renPct">可再生%</button>
+            <button type="button" class="seg-btn" data-metric="swPct">风光%</button>
+            <button type="button" class="seg-btn" data-metric="ci">碳强度</button>
+            <button type="button" class="seg-btn" data-metric="perCap">人均用电</button>
+          </div>
+        </div>
+        <div id="rankChart" class="chart-box"></div>
+      </article>
+
+      <article class="viz-panel">
+        <div class="panel-header">
+          <div>
+            <h2>2023→2024 全球电力增量贡献拆解</h2>
+            <p class="panel-sub">按主要经济体拆解年度净增量（TWh），突出光伏与风电新增电源的区域贡献结构</p>
+          </div>
+        </div>
+        <div id="growthChart" class="chart-box"></div>
+      </article>
+    </section>
+
+    <!-- Key Findings Strip -->
+    <section class="insights-panel" aria-label="核心数据洞察">
+      <div class="insights-header">
+        <h2>核心数据发现</h2>
+        <span class="insights-note">基于 2000–2024 年 195 个主权国家/地区面板数据动态计算</span>
+      </div>
+      <div class="insights-grid" id="insightsGrid"></div>
+    </section>
+
+    <!-- Row 3: Tabbed Normalized Data Table & Schema -->
+    <section class="explorer-panel">
+      <div class="explorer-topbar">
+        <div class="tab-bar" role="tablist">
+          <button type="button" class="tab-btn is-active" id="tabDataBtn" role="tab" aria-selected="true">
+            规范化国家数据表 (<span id="tableCountBadge">195</span>)
+          </button>
+          <button type="button" class="tab-btn" id="tabSchemaBtn" role="tab" aria-selected="false">
+            字段规范说明与数据来源
+          </button>
+        </div>
+
+        <div class="explorer-actions" id="tableControls">
+          <label class="search-box">
+            <svg class="icon-svg search-icon" viewBox="0 0 16 16" aria-hidden="true">
+              <circle cx="7" cy="7" r="4.8" fill="none" stroke="currentColor" stroke-width="1.5" />
+              <path d="M10.7 10.7L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+            </svg>
+            <input id="tableSearch" type="search" placeholder="搜索中文名 / 英文名 / ISO3..." aria-label="搜索国家或代码" />
+          </label>
+          <select id="archetypeFilter" class="filter-select" aria-label="按脱碳路径筛选">
+            <option value="ALL">全部脱碳路径</option>
+            <option value="绿电主导型">绿电主导型</option>
+            <option value="核电低碳型">核电低碳型</option>
+            <option value="风光转型型">风光转型型</option>
+            <option value="多元过渡型">多元过渡型</option>
+            <option value="化石主力型">化石主力型</option>
+          </select>
+          <button id="exportCsvBtn" class="btn-export" type="button">
+            <svg class="icon-svg" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M8 2.5V10.5M8 10.5L5 7.5M8 10.5L11 7.5M3 13H13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span>导出当前筛选 CSV</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Tab 1: Data Table -->
+      <div id="tabDataPane" class="tab-pane is-active">
+        <div class="table-scroll">
+          <table class="data-table" id="countryTable">
+            <thead>
+              <tr>
+                <th data-sort="country_zh" class="sortable">国家/地区 <span class="sort-ind"></span></th>
+                <th data-sort="iso" class="sortable">ISO3 <span class="sort-ind"></span></th>
+                <th data-sort="gen" class="sortable num is-sorted-desc">总发电量 (TWh) <span class="sort-ind">▼</span></th>
+                <th data-sort="renPct" class="sortable num">可再生 (%) <span class="sort-ind"></span></th>
+                <th data-sort="swPct" class="sortable num">风光 (%) <span class="sort-ind"></span></th>
+                <th data-sort="nucPct" class="sortable num">核电 (%) <span class="sort-ind"></span></th>
+                <th data-sort="fossilPct" class="sortable num">化石 (%) <span class="sort-ind"></span></th>
+                <th data-sort="ci" class="sortable num">碳强度 (gCO₂/kWh) <span class="sort-ind"></span></th>
+                <th data-sort="perCap" class="sortable num">人均用电 (kWh) <span class="sort-ind"></span></th>
+                <th data-sort="archetype" class="sortable">脱碳路径分类 <span class="sort-ind"></span></th>
+              </tr>
+            </thead>
+            <tbody id="countryTableBody"></tbody>
+          </table>
+        </div>
+        <div class="table-footer" id="tableFooterInfo"></div>
+      </div>
+
+      <!-- Tab 2: Schema & Provenance -->
+      <div id="tabSchemaPane" class="tab-pane" hidden>
+        <div class="provenance-card" id="provenanceBox"></div>
+        <div class="table-scroll">
+          <table class="data-table schema-table">
+            <thead>
+              <tr>
+                <th>规范字段名</th>
+                <th>数据类型</th>
+                <th>单位 / 值域</th>
+                <th>业务含义与计算口径</th>
+              </tr>
+            </thead>
+            <tbody id="schemaTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <span>全球电力转型可视化分析平台 · Global Power Shift 2000–2024</span>
+      <span>本地规范化 CSV：data/processed/global_electricity_2000_2024.csv &amp; country_2024_snapshot.csv</span>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
